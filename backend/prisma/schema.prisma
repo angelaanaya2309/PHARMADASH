@@ -1,0 +1,150 @@
+// PharmaDash — schema.prisma
+// Ver PHARMADASH_PLAN_CLAUDE_CODE.md sección 3.1 (modelo de datos ajustado).
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Rol {
+  ADMINISTRADOR
+  CAJERO
+}
+
+enum Categoria {
+  GENERICO
+  ANTIBIOTICO
+  CADENA_FRIO
+}
+
+enum EstadoMedicamento {
+  ACTIVO
+  AGOTADO
+  DESCONTINUADO
+}
+
+enum EstadoVenta {
+  PENDIENTE
+  CONFIRMADA
+  ANULADA
+}
+
+model Usuario {
+  id         String      @id @default(uuid())
+  nombre     String
+  email      String      @unique
+  password   String
+  rol        Rol
+  activo     Boolean     @default(true)
+  ventas     Venta[]
+  auditorias Auditoria[]
+}
+
+model Laboratorio {
+  id           String        @id @default(uuid())
+  nombre       String        @unique
+  pais         String?
+  medicamentos Medicamento[]
+}
+
+model Medicamento {
+  id               String                 @id @default(uuid())
+  sku              String                 @unique
+  nombre           String
+  categoria        Categoria
+  laboratorioId    String
+  laboratorio      Laboratorio            @relation(fields: [laboratorioId], references: [id])
+  precioBase       Decimal                @db.Decimal(10, 2)
+  fechaVencimiento DateTime
+  imagenUrl        String
+  estado           EstadoMedicamento      @default(ACTIVO)
+  inventario       Inventario?
+  registrosTemp    RegistroTemperatura[]
+  detallesVenta    VentaDetalle[]
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+
+  @@index([nombre])
+  @@index([categoria])
+  @@index([fechaVencimiento])
+  @@index([estado])
+}
+
+model Inventario {
+  id             String      @id @default(uuid())
+  medicamentoId  String      @unique
+  medicamento    Medicamento @relation(fields: [medicamentoId], references: [id])
+  stock          Int         @default(0)
+  stockReservado Int         @default(0)
+  ubicacion      String?
+  updatedAt      DateTime    @updatedAt
+
+  @@index([stock])
+}
+
+model RegistroTemperatura {
+  id            String      @id @default(uuid())
+  medicamentoId String
+  medicamento   Medicamento @relation(fields: [medicamentoId], references: [id])
+  temperatura   Float
+  fechaRegistro DateTime    @default(now())
+
+  @@index([medicamentoId, fechaRegistro])
+}
+
+model ConfiguracionAlerta {
+  id                     String    @id @default(uuid())
+  categoria              Categoria @unique
+  stockCritico           Int
+  diasVencimientoProximo Int
+  temperaturaMin         Float?
+  temperaturaMax         Float?
+  updatedAt              DateTime  @updatedAt
+}
+
+model Venta {
+  id            String         @id @default(uuid())
+  usuarioId     String
+  usuario       Usuario        @relation(fields: [usuarioId], references: [id])
+  estado        EstadoVenta    @default(PENDIENTE)
+  subtotal      Decimal        @db.Decimal(10, 2)
+  impuestoTotal Decimal        @db.Decimal(10, 2)
+  totalFinal    Decimal        @db.Decimal(10, 2)
+  detalles      VentaDetalle[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([estado])
+  @@index([usuarioId])
+}
+
+model VentaDetalle {
+  id                 String      @id @default(uuid())
+  ventaId            String
+  venta              Venta       @relation(fields: [ventaId], references: [id])
+  medicamentoId      String
+  medicamento        Medicamento @relation(fields: [medicamentoId], references: [id])
+  cantidad           Int
+  precioUnitario     Decimal     @db.Decimal(10, 2)
+  impuestoPorcentaje Decimal     @db.Decimal(5, 2)
+  impuestoValor      Decimal     @db.Decimal(10, 2)
+}
+
+model Auditoria {
+  id        String   @id @default(uuid())
+  usuarioId String
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id])
+  accion    String
+  entidad   String
+  entidadId String
+  detalle   Json?
+  fecha     DateTime @default(now())
+
+  @@index([usuarioId, fecha])
+  @@index([entidad, entidadId])
+}

@@ -1,0 +1,11 @@
+node_modules
+# Keep environment variables out of version control
+.env
+
+/src/generated/prisma
+
+# Helper skill docs auto-installed by `prisma init`, not part of the app
+.claude/skills
+.windsurf/skills
+.agents/skills
+skills-lock.json

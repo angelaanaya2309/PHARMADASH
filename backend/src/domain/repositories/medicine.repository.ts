@@ -5,7 +5,14 @@ export interface ListMedicinesFilter {
   pageSize: number;
   search?: string;
   categoria?: Categoria;
+  /** Filtra por un estado exacto. Si se omite, se aplica la regla de `incluirDescontinuados`. */
   estado?: EstadoMedicamento;
+  /**
+   * Cuando `estado` no se especifica, controla si se incluyen los medicamentos DESCONTINUADO.
+   * Por defecto (false/omitido) el listado los excluye (ajuste #1 del plan). ADMIN puede pedir
+   * verlos explícitamente pasando `true`.
+   */
+  incluirDescontinuados?: boolean;
 }
 
 export interface PaginatedResult<T> {
